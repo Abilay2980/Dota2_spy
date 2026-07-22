@@ -1,29 +1,49 @@
 from fastapi import FastAPI,Request
 import uvicorn
 from faststream.rabbit.fastapi import RabbitRouter
+from contextlib import asynccontextmanager
 
+@asynccontextmanager
+async def lifespan(app:Fastapi):
+    async with router.lifespan_context(app):
+        yield
 
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 
 router = RabbitRouter()
 
-@router.post("/order")
-async def make_order(name:str):
-    await router.broker.publish(
-        f"Новый заказ :{name}",
-        queue="orders"
-    )
-    return{"status":"ok"}
-
+rune_alert_sent = False
+lotus_alert_sent = False
 
 @app.post("/")
 async def dota22(request:Request):
+    global rune_alert_sent
+    global lotus_alert_sent
     dota2 = await request.json()
-    if dota2.get("map",{}).get("clock_time",0)%420>400:
-        pass
-    print(dota2)
+    clock = dota2.get("map",{}).get("clock_time",0)
+    remainder = clock%420
+    remainder2 = clock%180
 
-    return {"status":"ok"}
+    if remainder>390 and not rune_alert_sent:
+        await router.broker.publish(
+            f"Иди за виздомом",
+            queue="timings")
+        rune_alert_sent = True
+    elif remainder <= 390 and rune_alert_sent:
+        rune_alert_sent = False
+
+    if remainder2>150 and not lotus_alert_sent:
+        await router.broker.publish(
+            f"Запушь лайн для лотуса",
+            queue="timings")
+        lotus_alert_sent = True
+    elif remainder2 <= 150 and lotus_alert_sent:
+        lotus_alert_sent = False
+   
+    
+    return{"status":"ok"}
+
+
 
 app.include_router(router)
 

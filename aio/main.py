@@ -14,7 +14,7 @@ broker = RabbitBroker()
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
-@broker.subscriber("orders")
+@broker.subscriber("timings")
 async def handle_orders(data:str):
     await bot.send_message(chat_id=1772282781,text=data)
 
