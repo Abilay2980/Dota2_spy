@@ -1,7 +1,19 @@
 from fastapi import FastAPI,Request
 import uvicorn
+from faststream.rabbit.fastapi import RabbitRouter
+
 
 app = FastAPI()
+
+router = RabbitRouter()
+
+@router.post("/order")
+async def make_order(name:str):
+    await router.broker.publish(
+        f"Новый заказ :{name}",
+        queue="orders"
+    )
+    return{"status":"ok"}
 
 
 @app.post("/")
@@ -13,29 +25,7 @@ async def dota22(request:Request):
 
     return {"status":"ok"}
 
-
+app.include_router(router)
 
 if __name__  == "__main__":
-    uvicorn.run("Dota2:app",host = "0.0.0.0",port = 3000)
-
-#  В ПАПКУ C:\Program Files (x86)\Steam\steamapps\common\dota 2 beta\game\dota\cfg\gamestate_integration
-#     "Dota 2 Integration"
-# {
-#     "uri"               "http://127.0.0.1:3000/"
-#     "timeout"           "5.0"
-#     "buffer"            "0.1"
-#     "throttle"          "0.1"
-#     "heartbeat"         "30.0"
-#     "data"
-#     {
-#         "buildings"     "1"
-#         "provider"      "1"
-#         "map"           "1"
-#         "player"        "1"
-#         "hero"          "1"
-#         "abilities"     "1"
-#         "items"         "1"
-#         "draft"         "1"
-#         "wearables"     "1"
-#     }
-# }
+    uvicorn.run("Dota2:app",host = "127.0.0.1",port = 3000,reload=True)
